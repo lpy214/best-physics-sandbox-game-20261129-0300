@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crashyard — 2D Physics Sandbox</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    background: #1c2733; color: #eef3f6; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  header {
+    width: 100%; max-width: 1280px; padding: 8px 12px 0;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  h1 { font-size: 22px; letter-spacing: 1px; color: #ffd34d; text-shadow: 0 2px 0 #7a4d00; }
+  h1 small { font-size: 11px; color: #9fb6c6; letter-spacing: 2px; text-shadow: none; }
+  .hud { margin-left: auto; display: flex; gap: 10px; font-size: 13px; font-weight: bold; }
+  .hud span b { color: #ffd34d; }
+  .toolbar {
+    width: 100%; max-width: 1280px; padding: 8px 12px;
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  }
+  .toolbar .group { display: flex; gap: 6px; padding-right: 10px; margin-right: 4px;
+    border-right: 2px solid #33475a; }
+  .toolbar .group:last-child { border-right: none; }
+  button {
+    font-family: inherit; font-size: 12px; font-weight: bold; cursor: pointer;
+    background: #2e4256; color: #eef3f6; border: 2px solid #4a6a86;
+    border-radius: 8px; padding: 6px 9px;
+  }
+  button:hover { background: #3a556e; }
+  button.active { background: #ffd34d; color: #2a1e00; border-color: #ffdf80; }
+  button.danger { background: #7a2e2e; border-color: #a44; }
+  button.preset { background: #27543a; border-color: #3f8a5c; }
+  label.grav { font-size: 13px; font-weight: bold; display: flex; gap: 6px; align-items: center; }
+  #stage { width: 100%; max-width: 1280px; padding: 0 12px; }
+  canvas {
+    display: block; width: 100%; height: auto; background: #87bfe8;
+    border: 3px solid #0e1822; border-radius: 10px; cursor: crosshair;
+    touch-action: none;
+  }
+  footer {
+    width: 100%; max-width: 1280px; padding: 8px 14px 14px;
+    font-size: 13px; color: #9fb6c6; display: flex; flex-wrap: wrap; gap: 6px 18px;
+  }
+  footer b { color: #ffd34d; }
+  #toast {
+    position: fixed; left: 50%; top: 64px; transform: translateX(-50%);
+    background: #ffd34d; color: #2a1e00; font-weight: bold; font-size: 15px;
+    padding: 8px 16px; border-radius: 20px; display: none; box-shadow: 0 4px 14px rgba(0,0,0,.4);
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏗️ CRASHYARD <small>2D PHYSICS SANDBOX</small></h1>
+  <div class="hud">
+    <span>⭐ Score <b id="score">0</b></span>
+    <span>🧱 Parts <b id="parts">0</b></span>
+    <span>💥 Breaks <b id="breaks">0</b></span>
+    <span>⏱️ <b id="fps">60</b> fps</span>
+  </div>
+</header>
+<div class="toolbar" id="toolbar">
+  <div class="group" id="tools">
+    <button data-tool="block" class="active" title="Drag to draw a wooden block (1)">🧱 Block</button>
+    <button data-tool="beam" title="Drag to draw a beam (2)">📏 Beam</button>
+    <button data-tool="ball" title="Click to drop a ball (3)">🔴 Ball</button>
+    <button data-tool="wheel" title="Click to drop a rolling wheel (4)">🛞 Wheel</button>
+    <button data-tool="rope" title="Drag to hang a rope, pinned at the start (5)">🪢 Rope</button>
+    <button data-tool="bomb" title="Click to plant a bomb, it blows in 1.2s (6)">💣 Bomb</button>
+    <button data-tool="grab" title="Drag parts around (7)">✋ Grab</button>
+    <button data-tool="eraser" title="Click parts to delete them (8)">🧽 Eraser</button>
+  </div>
+  <div class="group" id="presets">
+    <button class="preset" data-preset="tower" title="Stack a wobbly tower">Tower</button>
+    <button class="preset" data-preset="bridge" title="Span the gap, then drive over it">Bridge</button>
+    <button class="preset" data-preset="car" title="A car with real rolling wheels">Car</button>
+    <button class="preset" data-preset="swing" title="A rope swing to knock things with">Swing</button>
+    <button class="preset" data-preset="dominoes" title="A row of dominoes to topple">Dominoes</button>
+    <button class="preset" data-preset="pyramid" title="A pyramid of crates">Pyramid</button>
+  </div>
+  <div class="group">
+    <button id="pauseBtn" title="Pause / resume (Space)">⏸ Pause</button>
+    <button id="clearBtn" class="danger" title="Clear everything (C)">🗑 Clear</button>
+    <button id="soundBtn" title="Toggle sound">🔊 Sound</button>
+    <label class="grav">Gravity <input id="gravity" type="range" min="0" max="100" value="50"> <span id="gravVal">1.0×</span></label>
+  </div>
+</div>
+<div id="stage"><canvas id="game" width="1280" height="720"></canvas></div>
+<footer>
+  <span><b>Goal:</b> smash the ⭐ star with a ball, wheel or flying debris — +100 points, then it pops back up somewhere new.</span>
+  <span><b>Build:</b> drag blocks, beams and ropes. <b>Break:</b> bombs snap weak joints — wood breaks, steel holds.</span>
+  <span>Keys <b>1–8</b> tools · <b>Space</b> pause · <b>C</b> clear · <b>B</b> bomb at cursor.</span>
+</footer>
+<div id="toast"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
